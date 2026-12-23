@@ -1,0 +1,325 @@
+---
+const goals = ['Comments', 'Shares & saves', 'Profile clicks', 'DMs'];
+const tones = [
+  'Blunt & conversational',
+  'Warm & reflective',
+  'Analytical',
+  'Playful & punchy',
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ViralPost Studio — LinkedIn Post Generator</title>
+    <style>
+      :root {
+        --bg: #f3f2ef;
+        --card: #ffffff;
+        --border: #e0dfdc;
+        --text: #191919;
+        --muted: #5e5e5e;
+        --accent: #0a66c2;
+        --accent-hover: #004182;
+        --ok: #057642;
+        --warn: #b24020;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.5;
+      }
+      .header {
+        background: var(--card);
+        border-bottom: 1px solid var(--border);
+        padding: 14px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        position: sticky;
+        top: 0;
+        z-index: 20;
+      }
+      .brand { font-weight: 700; font-size: 1.05rem; display: flex; align-items: center; gap: 8px; }
+      .brand-badge {
+        background: var(--accent);
+        color: #fff;
+        font-weight: 800;
+        border-radius: 6px;
+        padding: 2px 7px;
+        font-size: 0.85rem;
+      }
+      .wrap {
+        max-width: 1120px;
+        margin: 24px auto;
+        padding: 0 16px;
+        display: grid;
+        grid-template-columns: 1fr 1.05fr;
+        gap: 20px;
+      }
+      @media (max-width: 860px) {
+        .wrap { grid-template-columns: 1fr; }
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 20px;
+      }
+      label {
+        display: block;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--text);
+        margin-bottom: 6px;
+        margin-top: 14px;
+      }
+      label:first-of-type { margin-top: 0; }
+      input, textarea, select {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #c9c8c5;
+        border-radius: 8px;
+        font-family: inherit;
+        font-size: 0.92rem;
+        color: var(--text);
+        background: #fff;
+      }
+      textarea { min-height: 78px; resize: vertical; }
+      .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .btn {
+        margin-top: 18px;
+        width: 100%;
+        padding: 12px 16px;
+        border: 0;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #fff;
+        font-weight: 600;
+        font-size: 0.95rem;
+        cursor: pointer;
+      }
+      .btn:hover { background: var(--accent-hover); }
+      .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+      .hook-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+      .hook-card {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px;
+        cursor: pointer;
+        text-align: left;
+        background: #faf9f7;
+        width: 100%;
+      }
+      .hook-card.active { border-color: var(--accent); background: #edf3f8; }
+      .hook-tag { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; color: var(--accent); }
+      .post-box {
+        white-space: pre-wrap;
+        font-size: 0.95rem;
+        line-height: 1.55;
+        padding: 14px 0;
+      }
+      .meta-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+      .pill { font-size: 0.75rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: #eef3f8; color: var(--accent); }
+      .pill.ok { background: #e8f5ee; color: var(--ok); }
+      .pill.warn { background: #fceee9; color: var(--warn); }
+      .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+      .btn-sec {
+        border: 1px solid var(--accent);
+        color: var(--accent);
+        background: #fff;
+        padding: 7px 14px;
+        border-radius: 999px;
+        font-weight: 600;
+        font-size: 0.85rem;
+        cursor: pointer;
+      }
+      .selfcheck {
+        margin-top: 16px;
+        padding: 12px;
+        border-radius: 10px;
+        background: #f8f7f5;
+        border: 1px solid var(--border);
+        font-size: 0.86rem;
+      }
+      .note { font-size: 0.76rem; color: var(--muted); margin-top: 6px; }
+      .err { color: var(--warn); font-size: 0.86rem; margin-top: 10px; }
+    </style>
+  </head>
+  <body>
+    <header class="header">
+      <div class="brand"><span class="brand-badge">in</span> ViralPost Studio</div>
+      <div style="font-size:0.8rem;color:#5e5e5e;">Astro + Gemini Flash</div>
+    </header>
+
+    <main class="wrap">
+      <section class="card">
+        <form id="gen-form">
+          <label for="topic">Topic / core idea</label>
+          <textarea id="topic" required placeholder="e.g., Why we stopped doing weekly status meetings and shipped 2x faster"></textarea>
+
+          <label for="audience">Target audience</label>
+          <input id="audience" required placeholder="e.g., Engineering managers & startup founders" />
+
+          <label for="angle">Your angle, story, or proof</label>
+          <textarea id="angle" placeholder="e.g., Cut 4 hours/week per engineer; moved updates to a 3-line Friday Slack note"></textarea>
+
+          <div class="row">
+            <div>
+              <label for="goal">Desired goal</label>
+              <select id="goal">
+                {goals.map((g) => <option value={g}>{g}</option>)}
+              </select>
+            </div>
+            <div>
+              <label for="tone">Tone</label>
+              <select id="tone">
+                {tones.map((t) => <option value={t}>{t}</option>)}
+              </select>
+            </div>
+          </div>
+
+          <label for="model">Gemini Flash model</label>
+          <select id="model">
+            <option value="gemini-3.6-flash">gemini-3.6-flash (Recommended)</option>
+            <option value="gemini-3.5-flash">gemini-3.5-flash (Auto-routed to 3.6 Flash)</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fastest / lowest cost)</option>
+          </select>
+          <p class="note">Google deprecated <code>gemini-3.5-flash</code> and routes it to <code>gemini-3.6-flash</code> automatically.</p>
+
+          <button class="btn" id="submit-btn" type="submit">Generate Post & 3 Hooks</button>
+          <div id="error-msg" class="err"></div>
+        </form>
+      </section>
+
+      <section class="card">
+        <div id="empty-state" style="color:#5e5e5e;font-size:0.92rem;">
+          Fill in your idea and hit <strong>Generate Post & 3 Hooks</strong> to get 3 scroll-stopping hook pairs, a mobile-formatted LinkedIn draft, and a weakest-line self-check.
+        </div>
+
+        <div id="result-state" style="display:none;">
+          <div class="meta-bar">
+            <span class="pill" id="hook-len-pill">Hook: 0 chars</span>
+            <span class="pill" id="word-count-pill">0 words</span>
+            <span class="pill" id="model-pill">gemini-3.6-flash</span>
+          </div>
+
+          <div class="hook-list" id="hook-list"></div>
+          <div class="post-box" id="post-preview"></div>
+
+          <div class="actions">
+            <button class="btn-sec" id="copy-btn" type="button">Copy post</button>
+            <button class="btn-sec" id="swap-btn" type="button">Apply tighter rewrite</button>
+          </div>
+
+          <div class="selfcheck" id="selfcheck-box"></div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const form = document.getElementById('gen-form');
+      const submitBtn = document.getElementById('submit-btn');
+      const errorMsg = document.getElementById('error-msg');
+      const emptyState = document.getElementById('empty-state');
+      const resultState = document.getElementById('result-state');
+      const hookList = document.getElementById('hook-list');
+      const postPreview = document.getElementById('post-preview');
+      const selfcheckBox = document.getElementById('selfcheck-box');
+      const hookLenPill = document.getElementById('hook-len-pill');
+      const wordCountPill = document.getElementById('word-count-pill');
+      const modelPill = document.getElementById('model-pill');
+      const copyBtn = document.getElementById('copy-btn');
+      const swapBtn = document.getElementById('swap-btn');
+
+      let current = null;
+      let activeHook = 0;
+
+      function assemblePost() {
+        if (!current) return '';
+        const h = current.hooks[activeHook];
+        return `${h.hook}\n\n${h.rehook}\n\n${current.body}\n\n${current.cta}`;
+      }
+
+      function render() {
+        if (!current) return;
+        emptyState.style.display = 'none';
+        resultState.style.display = 'block';
+
+        hookList.innerHTML = '';
+        current.hooks.forEach((h, i) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `hook-card ${i === activeHook ? 'active' : ''}`;
+          btn.innerHTML = `<div class="hook-tag">${h.type}</div><div><strong>${h.hook}</strong></div><div style="font-size:0.84rem;color:#5e5e5e;margin-top:4px;">${h.rehook}</div>`;
+          btn.addEventListener('click', () => { activeHook = i; render(); });
+          hookList.appendChild(btn);
+        });
+
+        const full = assemblePost();
+        postPreview.textContent = full;
+
+        const hookLen = current.hooks[activeHook].hook.length;
+        hookLenPill.textContent = `Hook: ${hookLen} chars`;
+        hookLenPill.className = `pill ${hookLen <= 140 ? 'ok' : 'warn'}`;
+
+        const words = full.trim().split(/\s+/).filter(Boolean).length;
+        wordCountPill.textContent = `${words} words`;
+        wordCountPill.className = `pill ${words >= 120 && words <= 220 ? 'ok' : 'warn'}`;
+
+        modelPill.textContent = current.modelUsed || 'gemini-3.6-flash';
+        selfcheckBox.innerHTML = `<strong>Self-check (weakest line):</strong><br><em>"${current.weakestLine}"</em><br><br><strong>Tighter rewrite:</strong><br>${current.tighterRewrite}`;
+      }
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        errorMsg.textContent = '';
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Generating...';
+        try {
+          const res = await fetch('/api/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              topic: document.getElementById('topic').value,
+              audience: document.getElementById('audience').value,
+              angle: document.getElementById('angle').value,
+              goal: document.getElementById('goal').value,
+              tone: document.getElementById('tone').value,
+              model: document.getElementById('model').value,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Generation failed.');
+          current = data;
+          activeHook = data.selectedHookIndex ?? 0;
+          render();
+        } catch (err) {
+          errorMsg.textContent = err.message;
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Generate Post & 3 Hooks';
+        }
+      });
+
+      copyBtn.addEventListener('click', async () => {
+        const text = assemblePost();
+        if (!text) return;
+        await navigator.clipboard.writeText(text);
+        copyBtn.textContent = 'Copied!';
+        setTimeout(() => { copyBtn.textContent = 'Copy post'; }, 1500);
+      });
+
+      swapBtn.addEventListener('click', () => {
+        if (!current?.weakestLine || !current?.body.includes(current.weakestLine)) return;
+        current.body = current.body.replace(current.weakestLine, current.tighterRewrite);
+        render();
+      });
+    </script>
+  </body>
+</html>
